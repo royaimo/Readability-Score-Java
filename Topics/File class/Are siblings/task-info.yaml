@@ -1,0 +1,8 @@
+type: code
+custom_name: Are siblings?
+files:
+  - name: src/Main.java
+    visible: true
+    highlight_level: NONE
+feedback_link: https://hyperskill.org/learn/step/8095#comment
+submission_language: java17
