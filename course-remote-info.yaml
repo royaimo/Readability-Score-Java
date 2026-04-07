@@ -3,7 +3,7 @@ hyperskill_project:
   ide_files: https://hyperskill.org/api/projects/39/additional-files/additional_files.json
   is_template_based: false
   use_ide: true
-update_date: "Sat, 04 Apr 2026 06:15:32 UTC"
+update_date: "Tue, 07 Apr 2026 07:41:14 UTC"
 stages:
   - id: 205
     step: 5262
