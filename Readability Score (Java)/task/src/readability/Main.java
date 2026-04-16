@@ -5,6 +5,12 @@ import java.io.FileNotFoundException;
 import java.util.Scanner;
 
 public class Main {
+    static int words = 0;
+    static int sentences = 0;
+    static int charCounter = 0;
+    static int syllables = 0;
+    static int polysyllables = 0;
+
 
     public static void main(String[] args) {
         String text = "";
@@ -28,92 +34,141 @@ public class Main {
 
         //3. Couting words separated by " " empty spaces(REGEX)
         String[] wordsArray = text.split("\\s+");
-        int words = wordsArray.length;
+        words = wordsArray.length;
         System.out.println("Words: " + words);
 
         //4. Separar oraciones en un '.', o en un '!', o en un '?'(REGEX real)
         String[] sentencesArray = text.split("[.!?]+");
-        int sentences = sentencesArray.length;
+        sentences = sentencesArray.length;
         System.out.println("Sentences: " + sentences);
 
         //5.counting characters
-        int charCounter = text.replaceAll("[ \\n\\t]", "").length();
+        charCounter = text.replaceAll("[ \\n\\t]", "").length();
         System.out.println("Characters: " + charCounter);
 
         //6.counting syllables
-        int syllables = calculateSyllables(wordsArray);
+        syllables = calculateSyllables(wordsArray);
         System.out.printf("""
                 Syllables: %d
                 """, syllables);
 
         //7.counting pollysylables
-        int polysyllables = calculatePollysylables(wordsArray);
+        polysyllables = calculatePollysylables(wordsArray);
         System.out.println("Polysilables: " + polysyllables);
 
-        //todo print menu after you finish with formulas.
-        //todo Enter the score you want to calculate (ARI, FK, SMOG, CL, all): all You have to use Scanner and loop
-        System.out.println("Enter the score you want to calculate (ARI, FK, SMOG, CL, all): TO PUT AN SCANNER HERE");
 
+        //todo Enter the score you want to calculate (ARI, FK, SMOG, CL, all): all You have to use Scanner and loop
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("Enter the score you want to calculate (ARI, FK, SMOG, CL, all):");
+        String input = sc.next().toUpperCase();
+
+        if (input.equals("ALL")) {
+            input = "all";
+        }
+        switch (input) {
+            case "ARI":
+                //8. final indexes for Automated readability index (ARI)
+                final double index1 = 4.71;
+                final double index2 = 0.5;
+                final double index3 = 21.43;
+                //8.1 ARI formula
+                double score = (index1 * ((double) charCounter / words) + index2 * ((double) words / sentences) - index3);
+                //8.2 show age needed to comprehend the text
+                String ariAge = calculateAge(score, false);
+                printMessage("ari", score, ariAge);
+                break;
+            case "FK":
+                //9. Flesch–Kincaid readability tests.
+                double fleshKincaidScore = executeFleschKincaidTests(words, sentences, syllables);
+                String fleshKincaidAge = calculateAge(fleshKincaidScore, false);
+                printMessage("flesh", fleshKincaidScore, fleshKincaidAge);
+                break;
+            case "SMOG":
+                //10. Simple Measure of Gobbledygook(SMOG)
+                double smogScore = executeSmogTest(polysyllables, sentences);
+                String smogeAge = calculateAge(smogScore, false);
+                printMessage("gobble", smogScore, smogeAge);
+                break;
+            case "CL":
+                //11. Coleman–Liau index.
+                double colemanLiauScore = executeColemanLiauTest(charCounter, words, sentences);
+                String colemanLiauAge = calculateAge(colemanLiauScore, true);
+                printMessage("coleman", colemanLiauScore, colemanLiauAge);
+                break;
+            case "all":
+                executeAllScoreTest();
+                break;
+        }
+    }
+
+    private static void executeAllScoreTest() {
         //8. final indexes for Automated readability index (ARI)
         final double index1 = 4.71;
         final double index2 = 0.5;
         final double index3 = 21.43;
-
         //8.1 ARI formula
         double score = (index1 * ((double) charCounter / words) + index2 * ((double) words / sentences) - index3);
-        System.out.printf("""
-                \nThe score is: %.2f
-                """, score);
-
         //8.2 show age needed to comprehend the text
-        String ariAge = calculateAge(score);
+        String ariAge = calculateAge(score, false);
         printMessage("ari", score, ariAge);
-
 
         //9. Flesch–Kincaid readability tests.
         double fleshKincaidScore = executeFleschKincaidTests(words, sentences, syllables);
-        String fleshKincaidAge = calculateAge(fleshKincaidScore);
+        String fleshKincaidAge = calculateAge(fleshKincaidScore, false);
         printMessage("flesh", fleshKincaidScore, fleshKincaidAge);
 
         //10. Simple Measure of Gobbledygook(SMOG)
         double smogScore = executeSmogTest(polysyllables, sentences);
-        String smogeAge = calculateAge(smogScore);
+        String smogeAge = calculateAge(smogScore, false);
         printMessage("gobble", smogScore, smogeAge);
 
         //11. Coleman–Liau index.
-        double colemanLiauScore = executeColemanLiauTest(charCounter,words, sentences);
-        String colemanLiauAge = calculateAge(colemanLiauScore);
-        printMessage("coleman",colemanLiauScore, colemanLiauAge);
+        double colemanLiauScore = executeColemanLiauTest(charCounter, words, sentences);
+        String colemanLiauAge = calculateAge(colemanLiauScore, true);
+        printMessage("coleman", colemanLiauScore, colemanLiauAge);
+
+        //12. Age average taken from ARI+FK+SMOG+CL / 4
+        calculateAgeAverage(ariAge, fleshKincaidAge, smogeAge, colemanLiauAge);
+    }
+
+    private static void calculateAgeAverage(String ariAge, String fleshKincaidAge, String smogeAge, String colemanLiauAge) {
+
+        double ari = Double.parseDouble(ariAge);
+        double fk = Double.parseDouble(fleshKincaidAge);
+        double smoge = Double.parseDouble(smogeAge);
+        double cl = Double.parseDouble(colemanLiauAge);
+
+        double avg = (ari + fk + smoge + cl) / 4;
+
+        System.out.printf("""
+                This text should be understood in average by %.2f-year-olds.
+                """, avg
+        );
     }
 
     private static void printMessage(String testName, double score, String age) {
-        String name = switch (testName){
+        String name = switch (testName) {
             case "ari" -> "Automated Readability Index:";
             case "flesh" -> "Flesch–Kincaid readability tests:";
             case "gobble" -> "Simple Measure of Gobbledygook:";
             case "coleman" -> "Coleman–Liau index:";
             default -> "default";
         };
-        if (testName.equals("coleman")){
-            int age2 = Integer.parseInt(age);
-            age2++;
-            age = String.valueOf(age2);
-        }
-
         System.out.printf("""
                 %s %.2f (about %s-year-olds).
-                """,name, score, age);
+                """, name, score, age);
     }
 
 
-    private static double executeColemanLiauTest(int charCounter,int words, int sentences) {
+    private static double executeColemanLiauTest(int charCounter, int words, int sentences) {
         final double index1 = 0.0588;
         final double index2 = 0.296;
         final double index3 = 15.8;
         double L = ((double) charCounter / words) * 100;
         double S = ((double) sentences / words) * 100;
 
-        return  (index1 * L) - (index2 * S) - index3;
+        return (index1 * L) - (index2 * S) - index3;
     }
 
     private static double executeSmogTest(int polysyllables, int sentences) {
@@ -124,7 +179,7 @@ public class Main {
         return index1 * Math.sqrt(polysyllables * (index2 / sentences)) + index3;
     }
 
-    private static String calculateAge(double score) {
+    private static String calculateAge(double score, boolean isColeman) {
         int scoreRounded = (int) Math.ceil(score);
         String brackets = switch (scoreRounded) {
             case 1 -> "6";
@@ -140,9 +195,14 @@ public class Main {
             case 11 -> "16";
             case 12 -> "17";
             case 13 -> "18";
-            case 14 -> "22";
-            default -> "default";
+            case 14 -> "24";
+            default -> "24";
         };
+        if (isColeman) {
+            int age = Integer.parseInt(brackets);
+            age++;
+            brackets = String.valueOf(age);
+        }
         return brackets;
     }
 
@@ -150,14 +210,14 @@ public class Main {
         final double index1 = 0.39;
         final double index2 = 11.8;
         final double index3 = 15.59;
-        return  (index1 * ((double) words / sentences) + index2 * ((double) syllables / words) - index3);
+        return (index1 * ((double) words / sentences) + index2 * ((double) syllables / words) - index3);
     }
 
     private static int calculatePollysylables(String[] wordsArray) {
 
         int polysillables = 0;
         for (int i = 0; i < wordsArray.length; i++) {
-            String word = wordsArray[i].toLowerCase().replaceAll("[^a-z]","");
+            String word = wordsArray[i].toLowerCase().replaceAll("[^a-z]", "");
 
             boolean previousWasVowel = false;
             int countSyllable = 0;
@@ -192,7 +252,8 @@ public class Main {
 
         //1.calculate syllables
         for (int i = 0; i < wordsArray.length; i++) {
-            String word = wordsArray[i].toLowerCase().replaceAll("[^a-z]","");;
+            String word = wordsArray[i].toLowerCase().replaceAll("[^a-z]", "");
+            ;
             boolean previosWasVowel = false;
             int countVowel = 0;
 
